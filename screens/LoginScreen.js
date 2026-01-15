@@ -1,3 +1,4 @@
+// screens/LoginScreen.js
 import React, { useState } from 'react';
 import {
   View,
@@ -7,24 +8,50 @@ import {
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
+  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useAuth } from '../context/AuthContext';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export default function LoginScreen({ navigation }) {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const { login } = useAuth();
+  const [email, setEmail] = useState('test@chefenpoche.com');
+  const [password, setPassword] = useState('test123');
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const handleLogin = () => {
-    // Simuler une connexion réussie
-    console.log('Connexion avec:', email, password);
-    // Naviguer vers l'application principale
-    navigation.replace('MainTabs');
+  const handleLogin = async () => {
+    if (!email || !password) {
+      Alert.alert('Erreur', 'Veuillez remplir tous les champs');
+      return;
+    }
+
+    setLoading(true);
+    
+    try {
+      const result = await login(email, password);
+      
+      if (result.success) {
+        // Navigation vers Main au lieu de Home
+        navigation.reset({
+          index: 0,
+          routes: [{ name: 'Main' }],
+        });
+      } else {
+        Alert.alert('Erreur', 'Email ou mot de passe incorrect');
+      }
+    } catch (error) {
+      console.error('Erreur connexion:', error);
+      Alert.alert('Erreur', 'Erreur de connexion');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleSignUp = () => {
-  navigation.navigate('SignUp');
-};
+    navigation.navigate('SignUp');
+  };
 
   return (
     <KeyboardAvoidingView
@@ -52,6 +79,7 @@ export default function LoginScreen({ navigation }) {
               onChangeText={setEmail}
               keyboardType="email-address"
               autoCapitalize="none"
+              editable={!loading}
             />
           </View>
 
@@ -63,6 +91,7 @@ export default function LoginScreen({ navigation }) {
               value={password}
               onChangeText={setPassword}
               secureTextEntry={!showPassword}
+              editable={!loading}
             />
             <TouchableOpacity 
               onPress={() => setShowPassword(!showPassword)}
@@ -80,8 +109,22 @@ export default function LoginScreen({ navigation }) {
             <Text style={styles.forgotPasswordText}>Mot de passe oublié ?</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.loginButton} onPress={handleLogin}>
-            <Text style={styles.loginButtonText}>Se connecter</Text>
+          <TouchableOpacity 
+            style={[styles.loginButton, loading && styles.loginButtonDisabled]} 
+            onPress={handleLogin}
+            disabled={loading}
+          >
+            {loading ? (
+              <>
+                <Ionicons name="refresh" size={20} color="#fff" />
+                <Text style={styles.loginButtonText}>Connexion...</Text>
+              </>
+            ) : (
+              <>
+                <Ionicons name="log-in-outline" size={20} color="#fff" />
+                <Text style={styles.loginButtonText}>Se connecter</Text>
+              </>
+            )}
           </TouchableOpacity>
 
           {/* Séparateur */}
@@ -91,19 +134,20 @@ export default function LoginScreen({ navigation }) {
             <View style={styles.separatorLine} />
           </View>
 
-          {/* Connexion avec Google */}
-          <TouchableOpacity style={styles.googleButton}>
-            <Ionicons name="logo-google" size={20} color="#DB4437" />
-            <Text style={styles.googleButtonText}>Continuer avec Google</Text>
-          </TouchableOpacity>
-
           {/* Lien d'inscription */}
           <View style={styles.signupContainer}>
             <Text style={styles.signupText}>Pas encore de compte ? </Text>
-            <TouchableOpacity onPress={handleSignUp}>
+            <TouchableOpacity onPress={handleSignUp} disabled={loading}>
               <Text style={styles.signupLink}>S'inscrire</Text>
             </TouchableOpacity>
           </View>
+        </View>
+
+        {/* Compte de test */}
+        <View style={styles.testAccount}>
+          <Text style={styles.testAccountTitle}>Compte de test :</Text>
+          <Text style={styles.testAccountText}>Email: test@chefenpoche.com</Text>
+          <Text style={styles.testAccountText}>Mot de passe: test123</Text>
         </View>
       </View>
     </KeyboardAvoidingView>
@@ -182,16 +226,22 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   loginButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: '#FF6B35',
     borderRadius: 10,
     paddingVertical: 15,
-    alignItems: 'center',
     marginBottom: 20,
+  },
+  loginButtonDisabled: {
+    opacity: 0.7,
   },
   loginButtonText: {
     color: '#fff',
     fontSize: 18,
     fontWeight: 'bold',
+    marginLeft: 8,
   },
   separator: {
     flexDirection: 'row',
@@ -208,23 +258,6 @@ const styles = StyleSheet.create({
     marginHorizontal: 10,
     fontSize: 14,
   },
-  googleButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#e0e0e0',
-    borderRadius: 10,
-    paddingVertical: 15,
-    marginBottom: 20,
-  },
-  googleButtonText: {
-    color: '#333',
-    fontSize: 16,
-    fontWeight: '500',
-    marginLeft: 10,
-  },
   signupContainer: {
     flexDirection: 'row',
     justifyContent: 'center',
@@ -237,5 +270,23 @@ const styles = StyleSheet.create({
     color: '#FF6B35',
     fontSize: 16,
     fontWeight: 'bold',
+  },
+  testAccount: {
+    marginTop: 30,
+    padding: 15,
+    backgroundColor: '#FFF0EB',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#FFD1C2',
+  },
+  testAccountTitle: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#FF6B35',
+    marginBottom: 5,
+  },
+  testAccountText: {
+    fontSize: 12,
+    color: '#666',
   },
 });

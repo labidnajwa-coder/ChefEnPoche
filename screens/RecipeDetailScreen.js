@@ -1,13 +1,15 @@
+// screens/RecipeDetailScreen.js
 import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
-  Image,
+  Image, // IMPORTANT: Image doit être ici
   TouchableOpacity,
   Modal,
-} from 'react-native';
+  Alert,
+} from 'react-native'; // Tout est importé de react-native
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useRecipes } from '../context/RecipeContext';
@@ -27,15 +29,22 @@ export default function RecipeDetailScreen() {
   const [isCookingMode, setIsCookingMode] = useState(false);
 
   useEffect(() => {
-    if (recipeId) {
-      const recipeData = getRecipe(recipeId);
-      setRecipe(recipeData);
-      setLoading(false);
-    } else {
-      // Si aucune recette n'est trouvée, retourner à la liste
-      navigation.goBack();
-    }
-  }, [recipeId]);
+    const loadRecipe = () => {
+      if (recipeId) {
+        const recipeData = getRecipe(recipeId);
+        setRecipe(recipeData);
+        setLoading(false);
+      } else {
+        navigation.goBack();
+      }
+    };
+    
+    loadRecipe();
+    
+    const unsubscribe = navigation.addListener('focus', loadRecipe);
+    
+    return unsubscribe;
+  }, [recipeId, navigation, getRecipe]);
 
   const startTimer = (minutes) => {
     setCurrentTimer({
@@ -54,6 +63,25 @@ export default function RecipeDetailScreen() {
       default: return '#95a5a6';
     }
   };
+
+  useEffect(() => {
+    let interval;
+    if (currentTimer && currentTimer.isRunning && currentTimer.seconds > 0) {
+      interval = setInterval(() => {
+        setCurrentTimer(prev => ({
+          ...prev,
+          seconds: prev.seconds - 1
+        }));
+      }, 1000);
+    } else if (currentTimer && currentTimer.seconds === 0) {
+      setCurrentTimer(prev => ({ ...prev, isRunning: false }));
+      Alert.alert('⏰ Minuterie', 'Le minuteur est terminé !');
+    }
+    
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [currentTimer]);
 
   if (loading) {
     return (
@@ -96,11 +124,11 @@ export default function RecipeDetailScreen() {
         
         <View style={styles.stepCard}>
           <Text style={styles.stepDescription}>
-            {recipe.steps[currentStep].description}
+            {recipe.steps[currentStep]?.description || 'Description non disponible'}
           </Text>
         </View>
 
-        {recipe.steps[currentStep].timer && (
+        {recipe.steps[currentStep]?.timer && (
           <TouchableOpacity 
             style={styles.timerButton}
             onPress={() => startTimer(recipe.steps[currentStep].timer)}
@@ -138,9 +166,8 @@ export default function RecipeDetailScreen() {
               if (currentStep < recipe.steps.length - 1) {
                 setCurrentStep(currentStep + 1);
               } else {
-                // Recette terminée
                 setIsCookingMode(false);
-                alert('🎉 Recette terminée !');
+                Alert.alert('🎉 Félicitations', 'Recette terminée avec succès !');
               }
             }}
           >
@@ -160,7 +187,6 @@ export default function RecipeDetailScreen() {
 
   const NormalView = () => (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      {/* Bouton retour */}
       <View style={styles.backButtonContainer}>
         <TouchableOpacity
           onPress={() => navigation.goBack()}
@@ -170,14 +196,13 @@ export default function RecipeDetailScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Recipe Image */}
+      {/* Utilisation du composant Image */}
       <Image 
-        source={{ uri: recipe.imageUrl }} 
+        source={{ uri: recipe.imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400' }} 
         style={styles.recipeImage}
         defaultSource={{ uri: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400' }}
       />
 
-      {/* Recipe Header */}
       <View style={styles.recipeHeader}>
         <View style={styles.recipeMeta}>
           <View style={[
@@ -188,24 +213,23 @@ export default function RecipeDetailScreen() {
           </View>
           <View style={styles.metaItem}>
             <Ionicons name="time-outline" size={16} color="#666" />
-            <Text style={styles.metaText}>{recipe.totalTime} min</Text>
+            <Text style={styles.metaText}>{recipe.totalTime || (recipe.prepTime || 0) + (recipe.cookTime || 0)} min</Text>
           </View>
           <View style={styles.metaItem}>
             <Ionicons name="people-outline" size={16} color="#666" />
-            <Text style={styles.metaText}>{recipe.servings} pers.</Text>
+            <Text style={styles.metaText}>{recipe.servings || 2} pers.</Text>
           </View>
         </View>
         
-        <Text style={styles.recipeTitle}>{recipe.title}</Text>
-        <Text style={styles.recipeDescription}>{recipe.description}</Text>
+        <Text style={styles.recipeTitle}>{recipe.title || 'Recette sans titre'}</Text>
+        <Text style={styles.recipeDescription}>{recipe.description || 'Aucune description'}</Text>
         
         <View style={styles.authorContainer}>
           <Ionicons name="person-circle-outline" size={20} color="#95a5a6" />
-          <Text style={styles.authorText}>Par {recipe.author}</Text>
+          <Text style={styles.authorText}>Par {recipe.author || 'Anonyme'}</Text>
         </View>
       </View>
 
-      {/* Tabs */}
       <View style={styles.tabsContainer}>
         <TouchableOpacity
           style={[styles.tab, activeTab === 'ingredients' && styles.tabActive]}
@@ -225,31 +249,30 @@ export default function RecipeDetailScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Content based on active tab */}
       <View style={styles.contentContainer}>
         {activeTab === 'ingredients' ? (
           <View style={styles.ingredientsContainer}>
-            {recipe.ingredients.map((ingredient, index) => (
+            {(recipe.ingredients || []).map((ingredient, index) => (
               <View key={index} style={styles.ingredientItem}>
                 <View style={styles.ingredientBullet} />
                 <Text style={styles.ingredientText}>
                   <Text style={styles.ingredientQuantity}>
-                    {ingredient.quantity} {ingredient.unit}
+                    {ingredient.quantity || 1} {ingredient.unit || 'unités'}
                   </Text>
-                  {' '}{ingredient.name}
+                  {' '}{ingredient.name || 'Ingrédient sans nom'}
                 </Text>
               </View>
             ))}
           </View>
         ) : (
           <View style={styles.stepsContainer}>
-            {recipe.steps.map((step, index) => (
+            {(recipe.steps || []).map((step, index) => (
               <View key={index} style={styles.stepItem}>
                 <View style={styles.stepNumberContainer}>
-                  <Text style={styles.stepNumber}>{step.order}</Text>
+                  <Text style={styles.stepNumber}>{step.order || index + 1}</Text>
                 </View>
                 <View style={styles.stepContent}>
-                  <Text style={styles.stepDescription}>{step.description}</Text>
+                  <Text style={styles.stepDescription}>{step.description || 'Étape sans description'}</Text>
                   {step.timer && (
                     <TouchableOpacity 
                       style={styles.stepTimer}
@@ -266,7 +289,6 @@ export default function RecipeDetailScreen() {
         )}
       </View>
 
-      {/* Action Buttons */}
       <View style={styles.actionsContainer}>
         <TouchableOpacity 
           style={styles.startCookingButton}
@@ -277,11 +299,11 @@ export default function RecipeDetailScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Timer Modal */}
       <Modal
         visible={timerModalVisible}
         transparent={true}
         animationType="slide"
+        onRequestClose={() => setTimerModalVisible(false)}
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
@@ -291,14 +313,27 @@ export default function RecipeDetailScreen() {
                 <Text style={styles.timerTime}>
                   {Math.floor(currentTimer.seconds / 60)}:{(currentTimer.seconds % 60).toString().padStart(2, '0')}
                 </Text>
+                <Text style={styles.timerStatus}>
+                  {currentTimer.isRunning ? 'En cours...' : 'Terminé'}
+                </Text>
               </View>
             )}
-            <TouchableOpacity 
-              style={styles.modalCloseButton}
-              onPress={() => setTimerModalVisible(false)}
-            >
-              <Text style={styles.modalCloseButtonText}>Fermer</Text>
-            </TouchableOpacity>
+            <View style={styles.modalButtons}>
+              <TouchableOpacity 
+                style={[styles.modalButton, styles.modalButtonSecondary]}
+                onPress={() => setTimerModalVisible(false)}
+              >
+                <Text style={styles.modalButtonTextSecondary}>Fermer</Text>
+              </TouchableOpacity>
+              {currentTimer?.isRunning && (
+                <TouchableOpacity 
+                  style={[styles.modalButton, styles.modalButtonPrimary]}
+                  onPress={() => setCurrentTimer(prev => ({ ...prev, isRunning: false }))}
+                >
+                  <Text style={styles.modalButtonTextPrimary}>Arrêter</Text>
+                </TouchableOpacity>
+              )}
+            </View>
           </View>
         </View>
       </Modal>
@@ -533,7 +568,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginLeft: 8,
   },
-  // Cooking Mode Styles
   cookingModeContainer: {
     flex: 1,
     backgroundColor: '#fff',
@@ -628,7 +662,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginLeft: 8,
   },
-  // Modal Styles
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
@@ -656,14 +689,39 @@ const styles = StyleSheet.create({
     fontSize: 48,
     fontWeight: 'bold',
     color: '#FF6B35',
+    marginBottom: 10,
   },
-  modalCloseButton: {
-    backgroundColor: '#FF6B35',
-    paddingHorizontal: 32,
+  timerStatus: {
+    fontSize: 16,
+    color: '#666',
+    fontStyle: 'italic',
+  },
+  modalButtons: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: '100%',
+  },
+  modalButton: {
+    flex: 1,
     paddingVertical: 12,
     borderRadius: 8,
+    alignItems: 'center',
+    marginHorizontal: 5,
   },
-  modalCloseButtonText: {
+  modalButtonSecondary: {
+    backgroundColor: '#F8F9FA',
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+  },
+  modalButtonPrimary: {
+    backgroundColor: '#FF6B35',
+  },
+  modalButtonTextSecondary: {
+    color: '#666',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  modalButtonTextPrimary: {
     color: '#fff',
     fontSize: 16,
     fontWeight: '600',

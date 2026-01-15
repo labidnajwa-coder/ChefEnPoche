@@ -1,67 +1,58 @@
+// navigation/MainTabNavigator.js
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
+
+// Import des écrans
 import HomeScreen from '../screens/HomeScreen';
 import RecipesScreen from '../screens/RecipesScreen';
-import CreateRecipeScreen from '../screens/CreateRecipeScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 
 const Tab = createBottomTabNavigator();
 
-export default function TabNavigator() {
+export default function MainTabNavigator() {
   return (
     <Tab.Navigator
       screenOptions={{
-        headerShown: false,
         tabBarActiveTintColor: '#FF6B35',
-        tabBarInactiveTintColor: 'gray',
-        tabBarStyle: { 
-          backgroundColor: '#fff',
+        tabBarInactiveTintColor: '#95a5a6',
+        headerShown: false,
+        tabBarStyle: {
           borderTopWidth: 1,
           borderTopColor: '#e0e0e0',
           height: 60,
           paddingBottom: 10,
         },
-        tabBarLabelStyle: { 
-          fontSize: 12,
-          fontWeight: '500',
-        },
       }}
     >
-      <Tab.Screen 
-        name="Accueil" 
+      <Tab.Screen
+        name="Home"
         component={HomeScreen}
         options={{
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="home" size={size} color={color} />
           ),
+          tabBarLabel: 'Accueil',
         }}
       />
-      <Tab.Screen 
-        name="Recettes" 
+      <Tab.Screen
+        name="Recipes"  // ✅ Ce nom existe dans le tab navigator
         component={RecipesScreen}
         options={{
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="restaurant" size={size} color={color} />
           ),
+          tabBarLabel: 'Recettes',
         }}
       />
-      <Tab.Screen 
-        name="Créer" 
-        component={CreateRecipeScreen}
-        options={{
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="add-circle" size={size} color={color} />
-          ),
-        }}
-      />
-      <Tab.Screen 
-        name="Profil" 
+      <Tab.Screen
+        name="Profile"
         component={ProfileScreen}
         options={{
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="person" size={size} color={color} />
           ),
+          tabBarLabel: 'Profil',
         }}
       />
     </Tab.Navigator>

@@ -1,4 +1,4 @@
-import React, { useState, useContext } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -7,12 +7,15 @@ import {
   TouchableOpacity,
   ScrollView,
   Alert,
+  Image, // ✅ Doit être ici (si vous avez une prévisualisation)
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRecipes } from '../context/RecipeContext';
+import { useAuth } from '../context/AuthContext';
 
 export default function CreateRecipeScreen({ navigation }) {
   const { createRecipe } = useRecipes();
+  const { user } = useAuth();
   
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -76,6 +79,13 @@ export default function CreateRecipeScreen({ navigation }) {
       return;
     }
 
+    // Vérifier si l'utilisateur est connecté
+    if (!user) {
+      Alert.alert('Erreur', 'Vous devez être connecté pour créer une recette');
+      navigation.navigate('Login');
+      return;
+    }
+
     // Préparer les données de la recette
     const recipeData = {
       title: title.trim(),
@@ -101,7 +111,10 @@ export default function CreateRecipeScreen({ navigation }) {
           order: index + 1,
           description: step.trim(),
         })),
-      author: 'Vous', // Vous pouvez remplacer par l'utilisateur connecté
+      author: user.name || user.email,
+      authorId: user.id,
+      createdAt: new Date().toISOString(),
+      rating: 4.0,
     };
 
     // Créer la recette
@@ -115,8 +128,7 @@ export default function CreateRecipeScreen({ navigation }) {
         { 
           text: 'Voir la recette', 
           onPress: () => {
-            // Naviguer vers le détail de la nouvelle recette
-            navigation.replace('RecipeDetail', { recipe: newRecipe });
+            navigation.navigate('RecipeDetail', { recipeId: newRecipe.id });
           }
         },
         { 
@@ -270,15 +282,54 @@ export default function CreateRecipeScreen({ navigation }) {
         {/* URL de l'image */}
         <View style={styles.inputGroup}>
           <Text style={styles.label}>Image (URL)</Text>
-          <View style={styles.inputContainer}>
-            <Ionicons name="image-outline" size={20} color="#666" style={styles.inputIcon} />
-            <TextInput
-              style={[styles.input, { paddingLeft: 10 }]}
-              placeholder="https://exemple.com/image.jpg"
-              value={imageUrl}
-              onChangeText={setImageUrl}
-            />
-          </View>
+  <View style={styles.inputContainer}>
+    <Ionicons name="image-outline" size={20} color="#666" style={styles.inputIcon} />
+    <TextInput
+      style={[styles.input, { paddingLeft: 10, flex: 1 }]}
+      placeholder="https://exemple.com/image.jpg"
+      value={imageUrl}
+      onChangeText={setImageUrl}
+      keyboardType="url"
+      autoCapitalize="none"
+    />
+  </View>
+  
+  {/* Prévisualisation de l'image */}
+  {imageUrl ? (
+    <View style={styles.imagePreviewContainer}>
+      <Text style={styles.previewLabel}>Aperçu :</Text>
+      <Image 
+        source={{ uri: imageUrl }} 
+        style={styles.imagePreview}
+        resizeMode="cover"
+      />
+      <TouchableOpacity 
+        style={styles.changeImageButton}
+        onPress={() => {
+          Alert.alert(
+            'Changer l\'image',
+            'Entrez une nouvelle URL d\'image :',
+            [
+              { text: 'Annuler', style: 'cancel' },
+              { 
+                text: 'OK', 
+                onPress: () => {
+                  // Laisser l'utilisateur entrer une nouvelle URL
+                  // Vous pourriez ajouter un modal ou une alerte ici
+                }
+              }
+            ]
+          );
+        }}
+      >
+        <Text style={styles.changeImageText}>Changer l'image</Text>
+      </TouchableOpacity>
+    </View>
+  ) : (
+    <Text style={styles.imageHint}>
+      Laissez vide pour utiliser une image par défaut
+    </Text>
+  )}
         </View>
 
         {/* Ingrédients */}
@@ -583,4 +634,41 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     marginLeft: 8,
   },
+
+  // Ajoutez à la fin de vos styles :
+
+imagePreviewContainer: {
+  marginTop: 15,
+  alignItems: 'center',
+},
+previewLabel: {
+  fontSize: 14,
+  color: '#666',
+  marginBottom: 8,
+  alignSelf: 'flex-start',
+},
+imagePreview: {
+  width: '100%',
+  height: 150,
+  borderRadius: 10,
+  marginBottom: 10,
+},
+changeImageButton: {
+  backgroundColor: '#F8F9FA',
+  paddingHorizontal: 15,
+  paddingVertical: 8,
+  borderRadius: 8,
+  borderWidth: 1,
+  borderColor: '#e0e0e0',
+},
+changeImageText: {
+  color: '#666',
+  fontSize: 14,
+},
+imageHint: {
+  fontSize: 12,
+  color: '#95a5a6',
+  fontStyle: 'italic',
+  marginTop: 8,
+},
 });

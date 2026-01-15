@@ -1,216 +1,243 @@
-import React, { useContext } from 'react';
+import React from 'react';
 import { 
   View, 
   Text, 
   StyleSheet, 
+  TouchableOpacity, 
   ScrollView, 
-  TouchableOpacity,
-  Image,
+  Alert, 
+  Image, // ✅ Doit être ici
+  Dimensions 
 } from 'react-native';
+
 import { Ionicons } from '@expo/vector-icons';
-import RecipeCard from '../components/RecipeCard';
+import { useAuth } from '../context/AuthContext';
 import { useRecipes } from '../context/RecipeContext';
 
+const { width } = Dimensions.get('window');
+
 export default function HomeScreen({ navigation }) {
-  const { recipes } = useRecipes();
-  
-  // Calculer les recettes à afficher - DÉCLARATION CORRECTE
-  const featuredRecipes = Array.isArray(recipes) ? recipes.slice(0, 3) : [];
-  const quickRecipes = Array.isArray(recipes) ? recipes.filter(r => r.totalTime <= 30).slice(0, 3) : [];
-  const recentRecipes = Array.isArray(recipes) ? recipes.slice().reverse().slice(0, 3) : [];
+  const { user, logout } = useAuth();
+  const { recipes, filteredRecipes } = useRecipes();
+
+  // Navigation vers les écrans du Stack
+  const navigateToCreateRecipe = () => {
+    navigation.navigate('CreateRecipe');
+  };
+
+  const navigateToRecipes = () => {
+    navigation.navigate('Recipes');
+  };
+
+  const navigateToRecipeDetail = (recipeId) => {
+    navigation.navigate('RecipeDetail', { recipeId });
+  };
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+      navigation.reset({
+        index: 0,
+        routes: [{ name: 'Login' }],
+      });
+    } catch (error) {
+      Alert.alert('Erreur', 'Erreur lors de la déconnexion');
+    }
+  };
+const displayRecipes = filteredRecipes || recipes || [];
+  // Image de bienvenue
+  const welcomeImage = 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80';
+
+  // Calculer le nombre de recettes par catégorie
+const recipesByCategory = {
+    entree: displayRecipes.filter(r => r.category === 'entree').length,
+    plat: displayRecipes.filter(r => r.category === 'plat').length,
+    dessert: displayRecipes.filter(r => r.category === 'dessert').length,
+    boisson: displayRecipes.filter(r => r.category === 'boisson').length,
+  };
 
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      {/* Hero Section */}
+      {/* Section d'en-tête avec image de bienvenue */}
       <View style={styles.heroSection}>
         <Image 
-          source={{ uri: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=800' }}
+          source={{ uri: welcomeImage }} 
           style={styles.heroImage}
+          resizeMode="cover"
         />
         <View style={styles.heroOverlay}>
-          <Text style={styles.heroTitle}>Bienvenue sur ChefEnPoche</Text>
+          <Text style={styles.heroTitle}>ChefEnPoche</Text>
           <Text style={styles.heroSubtitle}>
-            Découvrez des recettes délicieuses et partagez vos créations
+            Découvrez, créez et partagez vos meilleures recettes
           </Text>
-          <TouchableOpacity 
-            style={styles.heroButton}
-            onPress={() => navigation.navigate('Recettes')}
-          >
-            <Text style={styles.heroButtonText}>Explorer les recettes</Text>
-            <Ionicons name="arrow-forward" size={20} color="#fff" />
-          </TouchableOpacity>
+          <Text style={styles.welcomeText}>
+            {user?.username ? `Bienvenue, ${user.username} !` : 'Bienvenue !'}
+          </Text>
         </View>
       </View>
 
-      {/* Featured Recipes */}
-      <View style={styles.section}>
+      {/* Stats rapides */}
+      <View style={styles.statsContainer}>
+        <View style={styles.statCard}>
+          <Ionicons name="book" size={30} color="#FF6B35" />
+          <Text style={styles.statNumber}>{recipes?.length || 0}</Text>
+          <Text style={styles.statLabel}>Total recettes</Text>
+        </View>
+        <View style={styles.statCard}>
+          <Ionicons name="fast-food" size={30} color="#FF6B35" />
+          <Text style={styles.statNumber}>{recipesByCategory.plat}</Text>
+          <Text style={styles.statLabel}>Plats</Text>
+        </View>
+        <View style={styles.statCard}>
+          <Ionicons name="ice-cream" size={30} color="#FF6B35" />
+          <Text style={styles.statNumber}>{recipesByCategory.dessert}</Text>
+          <Text style={styles.statLabel}>Desserts</Text>
+        </View>
+      </View>
+
+      {/* Actions rapides */}
+      <View style={styles.quickActionsRow}>
+        <TouchableOpacity 
+          style={styles.quickAction}
+          onPress={navigateToCreateRecipe}
+        >
+          <View style={styles.quickActionIcon}>
+            <Ionicons name="add-circle" size={32} color="#fff" />
+          </View>
+          <Text style={styles.quickActionText}>Créer</Text>
+          <Text style={styles.quickActionSubtext}>une recette</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity 
+          style={styles.quickAction}
+          onPress={navigateToRecipes}
+        >
+          <View style={styles.quickActionIcon}>
+            <Ionicons name="restaurant" size={32} color="#fff" />
+          </View>
+          <Text style={styles.quickActionText}>Explorer</Text>
+          <Text style={styles.quickActionSubtext}>toutes les recettes</Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Section : Toutes les recettes */}
+      <View style={styles.allRecipesSection}>
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Recettes populaires</Text>
-          <TouchableOpacity onPress={() => navigation.navigate('Recettes')}>
-            <Text style={styles.seeAll}>Voir tout</Text>
+          <Text style={styles.sectionTitle}>Vos recettes</Text>
+          <TouchableOpacity onPress={navigateToRecipes}>
+            <Text style={styles.seeAllText}>Voir tout</Text>
           </TouchableOpacity>
         </View>
         
-        {featuredRecipes.length > 0 ? (
-          featuredRecipes.map(recipe => (
-            <RecipeCard key={recipe.id} recipe={recipe} />
-          ))
+        {recipes && recipes.length > 0 ? (
+          <View style={styles.recipesGrid}>
+              {displayRecipes.map((recipe, index) => (
+              <TouchableOpacity 
+                key={recipe._id || recipe.id || index}
+                style={styles.recipeCard}
+                onPress={() => navigateToRecipeDetail(recipe._id || recipe.id)}
+              >
+                <Image 
+                  source={{ uri: recipe.imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400' }} 
+                  style={styles.recipeImage}
+                  resizeMode="cover"
+                />
+                <View style={styles.recipeInfo}>
+                  <Text style={styles.recipeTitle} numberOfLines={1}>
+                    {recipe.title || 'Recette sans titre'}
+                  </Text>
+                  <View style={styles.recipeMeta}>
+                    <View style={styles.metaItem}>
+                      <Ionicons name="time-outline" size={12} color="#666" />
+                      <Text style={styles.metaText}>
+                        {recipe.totalTime || (recipe.prepTime || 0) + (recipe.cookTime || 0)} min
+                      </Text>
+                    </View>
+                    <View style={styles.categoryBadge}>
+                      <Text style={styles.categoryText}>
+                        {recipe.category === 'entree' ? 'Entrée' : 
+                         recipe.category === 'plat' ? 'Plat' : 
+                         recipe.category === 'dessert' ? 'Dessert' : 'Boisson'}
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={styles.recipeFooter}>
+                    <View style={[
+                      styles.difficultyBadge, 
+                      styles[`difficulty${recipe.difficulty?.charAt(0).toUpperCase() + recipe.difficulty?.slice(1) || 'Facile'}`]
+                    ]}>
+                      <Text style={styles.difficultyText}>{recipe.difficulty || 'facile'}</Text>
+                    </View>
+                    <View style={styles.ratingContainer}>
+                      <Ionicons name="star" size={12} color="#FFD700" />
+                      <Text style={styles.ratingText}>{recipe.rating?.toFixed(1) || '4.0'}</Text>
+                    </View>
+                  </View>
+                </View>
+              </TouchableOpacity>
+            ))}
+          </View>
         ) : (
-          <View style={styles.emptySection}>
-            <Ionicons name="restaurant-outline" size={40} color="#ddd" />
-            <Text style={styles.emptyText}>Aucune recette disponible</Text>
+          <View style={styles.emptyState}>
+            <Ionicons name="restaurant-outline" size={60} color="#ccc" />
+            <Text style={styles.emptyStateText}>Aucune recette encore</Text>
+            <Text style={styles.emptyStateSubtext}>
+              Créez votre première recette pour commencer votre collection !
+            </Text>
             <TouchableOpacity 
               style={styles.createFirstButton}
-              onPress={() => navigation.navigate('CreateRecipe')}
+              onPress={navigateToCreateRecipe}
             >
+              <Ionicons name="add" size={20} color="#fff" />
               <Text style={styles.createFirstButtonText}>Créer ma première recette</Text>
             </TouchableOpacity>
           </View>
         )}
       </View>
 
-      {/* Quick Recipes - Afficher seulement si il y a des recettes rapides */}
-      {quickRecipes.length > 0 && (
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Recettes rapides</Text>
-            <Ionicons name="flash" size={20} color="#FF6B35" />
+      {/* Statistiques détaillées par catégorie */}
+      <View style={styles.categoriesSection}>
+        <Text style={styles.sectionTitle}>Recettes par catégorie</Text>
+        <View style={styles.categoriesGrid}>
+          <View style={styles.categoryItem}>
+            <View style={[styles.categoryIcon, { backgroundColor: '#FF6B35' }]}>
+              <Ionicons name="leaf" size={24} color="#fff" />
+            </View>
+            <Text style={styles.categoryCount}>{recipesByCategory.entree}</Text>
+            <Text style={styles.categoryLabel}>Entrées</Text>
           </View>
-          
-          <ScrollView 
-            horizontal 
-            showsHorizontalScrollIndicator={false}
-            style={styles.horizontalScroll}
-          >
-            {quickRecipes.map(recipe => (
-              <TouchableOpacity 
-                key={recipe.id} 
-                style={styles.quickRecipeCard}
-                onPress={() => navigation.navigate('RecipeDetail', { recipeId: recipe.id })}
-              >
-                <Image 
-                  source={{ uri: recipe.imageUrl }} 
-                  style={styles.quickRecipeImage}
-                  defaultSource={{ uri: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400' }}
-                />
-                <View style={styles.quickRecipeContent}>
-                  <Text style={styles.quickRecipeTitle} numberOfLines={1}>
-                    {recipe.title}
-                  </Text>
-                  <View style={styles.quickRecipeInfo}>
-                    <View style={styles.quickRecipeInfoItem}>
-                      <Ionicons name="time-outline" size={14} color="#666" />
-                      <Text style={styles.quickRecipeInfoText}>{recipe.totalTime} min</Text>
-                    </View>
-                    <View style={[
-                      styles.difficultyBadge,
-                      { backgroundColor: recipe.difficulty === 'facile' ? '#2Ecc71' : '#f39c12' }
-                    ]}>
-                      <Text style={styles.difficultyBadgeText}>{recipe.difficulty}</Text>
-                    </View>
-                  </View>
-                </View>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </View>
-      )}
-
-      {/* Recent Recipes - Afficher seulement si il y a des recettes récentes */}
-      {recentRecipes.length > 0 && (
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Nouvelles recettes</Text>
-            <Ionicons name="newspaper" size={20} color="#FF6B35" />
+          <View style={styles.categoryItem}>
+            <View style={[styles.categoryIcon, { backgroundColor: '#2Ecc71' }]}>
+              <Ionicons name="fast-food" size={24} color="#fff" />
+            </View>
+            <Text style={styles.categoryCount}>{recipesByCategory.plat}</Text>
+            <Text style={styles.categoryLabel}>Plats</Text>
           </View>
-          
-          <ScrollView 
-            horizontal 
-            showsHorizontalScrollIndicator={false}
-            style={styles.horizontalScroll}
-          >
-            {recentRecipes.map(recipe => (
-              <TouchableOpacity 
-                key={recipe.id} 
-                style={styles.recentRecipeCard}
-                onPress={() => navigation.navigate('RecipeDetail', { recipeId: recipe.id })}
-              >
-                <Image 
-                  source={{ uri: recipe.imageUrl }} 
-                  style={styles.recentRecipeImage}
-                  defaultSource={{ uri: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400' }}
-                />
-                <View style={styles.recentRecipeContent}>
-                  <Text style={styles.recentRecipeTitle} numberOfLines={2}>
-                    {recipe.title}
-                  </Text>
-                  <Text style={styles.recentRecipeAuthor}>Par {recipe.author}</Text>
-                </View>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </View>
-      )}
-
-      {/* Categories - Toujours afficher */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Catégories</Text>
-        <View style={styles.categoriesContainer}>
-          {[
-            { 
-              name: 'Entrées', 
-              icon: 'leaf', 
-              count: Array.isArray(recipes) ? recipes.filter(r => r.category === 'entree').length : 0 
-            },
-            { 
-              name: 'Plats', 
-              icon: 'restaurant', 
-              count: Array.isArray(recipes) ? recipes.filter(r => r.category === 'plat').length : 0 
-            },
-            { 
-              name: 'Desserts', 
-              icon: 'ice-cream', 
-              count: Array.isArray(recipes) ? recipes.filter(r => r.category === 'dessert').length : 0 
-            },
-            { 
-              name: 'Boissons', 
-              icon: 'wine', 
-              count: Array.isArray(recipes) ? recipes.filter(r => r.category === 'boisson').length : 0 
-            },
-          ].map((category, index) => (
-            <TouchableOpacity 
-              key={index} 
-              style={styles.categoryCard}
-              onPress={() => navigation.navigate('Recettes')}
-            >
-              <View style={styles.categoryIconContainer}>
-                <Ionicons name={category.icon} size={24} color="#FF6B35" />
-              </View>
-              <Text style={styles.categoryName}>{category.name}</Text>
-              <Text style={styles.categoryCount}>
-                {category.count} recette{category.count !== 1 ? 's' : ''}
-              </Text>
-            </TouchableOpacity>
-          ))}
+          <View style={styles.categoryItem}>
+            <View style={[styles.categoryIcon, { backgroundColor: '#9B59B6' }]}>
+              <Ionicons name="ice-cream" size={24} color="#fff" />
+            </View>
+            <Text style={styles.categoryCount}>{recipesByCategory.dessert}</Text>
+            <Text style={styles.categoryLabel}>Desserts</Text>
+          </View>
+          <View style={styles.categoryItem}>
+            <View style={[styles.categoryIcon, { backgroundColor: '#3498DB' }]}>
+              <Ionicons name="wine" size={24} color="#fff" />
+            </View>
+            <Text style={styles.categoryCount}>{recipesByCategory.boisson}</Text>
+            <Text style={styles.categoryLabel}>Boissons</Text>
+          </View>
         </View>
       </View>
 
-      {/* Call to Action - Toujours afficher */}
-      <View style={styles.ctaSection}>
-        <View style={styles.ctaContent}>
-          <Ionicons name="restaurant" size={40} color="#FF6B35" />
-          <Text style={styles.ctaTitle}>Partagez vos recettes</Text>
-          <Text style={styles.ctaText}>
-            Rejoignez notre communauté et partagez vos créations culinaires
-          </Text>
-          <TouchableOpacity 
-            style={styles.ctaButton}
-            onPress={() => navigation.navigate('CreateRecipe')}
-          >
-            <Text style={styles.ctaButtonText}>Créer une recette</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
+      {/* Bouton de déconnexion */}
+      <TouchableOpacity 
+        style={styles.logoutButton}
+        onPress={handleLogout}
+      >
+        <Ionicons name="log-out" size={20} color="#FF6B35" />
+        <Text style={styles.logoutText}>Déconnexion</Text>
+      </TouchableOpacity>
     </ScrollView>
   );
 }
@@ -221,9 +248,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8F9FA',
   },
   heroSection: {
+    height: 250,
     position: 'relative',
-    height: 300,
-    marginBottom: 24,
+    marginBottom: 20,
   },
   heroImage: {
     width: '100%',
@@ -234,236 +261,293 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
     padding: 20,
+    paddingTop: 40,
   },
   heroTitle: {
-    fontSize: 28,
+    fontSize: 32,
     fontWeight: 'bold',
     color: '#fff',
-    marginBottom: 8,
+    marginBottom: 5,
   },
   heroSubtitle: {
     fontSize: 16,
     color: '#fff',
+    marginBottom: 10,
     opacity: 0.9,
-    marginBottom: 20,
   },
-  heroButton: {
-    backgroundColor: '#FF6B35',
+  welcomeText: {
+    fontSize: 18,
+    color: '#FF6B35',
+    fontWeight: '600',
+  },
+  statsContainer: {
     flexDirection: 'row',
+    paddingHorizontal: 20,
+    marginBottom: 25,
+  },
+  statCard: {
+    flex: 1,
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    padding: 15,
+    marginHorizontal: 5,
+    borderRadius: 15,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  statNumber: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#2D3436',
+    marginTop: 5,
+  },
+  statLabel: {
+    fontSize: 12,
+    color: '#666',
+    marginTop: 2,
+  },
+  quickActionsRow: {
+    flexDirection: 'row',
+    paddingHorizontal: 20,
+    marginBottom: 25,
+  },
+  quickAction: {
+    flex: 1,
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    padding: 15,
+    marginHorizontal: 5,
+    borderRadius: 15,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  quickActionIcon: {
+    width: 60,
+    height: 60,
+    backgroundColor: '#FF6B35',
+    borderRadius: 30,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: 8,
-    alignSelf: 'flex-start',
+    marginBottom: 10,
   },
-  heroButtonText: {
-    color: '#fff',
+  quickActionText: {
     fontSize: 16,
-    fontWeight: '600',
-    marginRight: 8,
+    fontWeight: 'bold',
+    color: '#2D3436',
+    marginBottom: 2,
   },
-  section: {
-    paddingHorizontal: 16,
-    marginBottom: 24,
+  quickActionSubtext: {
+    fontSize: 12,
+    color: '#666',
+  },
+  allRecipesSection: {
+    paddingHorizontal: 20,
+    marginBottom: 30,
   },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 20,
   },
   sectionTitle: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: 'bold',
     color: '#2D3436',
   },
-  seeAll: {
+  seeAllText: {
+    fontSize: 14,
     color: '#FF6B35',
-    fontSize: 14,
     fontWeight: '600',
   },
-  emptySection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 40,
-    backgroundColor: '#fff',
-    borderRadius: 12,
-  },
-  emptyText: {
-    fontSize: 16,
-    color: '#95a5a6',
-    marginTop: 12,
-    marginBottom: 20,
-  },
-  createFirstButton: {
-    backgroundColor: '#FF6B35',
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: 8,
-  },
-  createFirstButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  horizontalScroll: {
-    marginHorizontal: -16,
-    paddingHorizontal: 16,
-  },
-  quickRecipeCard: {
-    width: 200,
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    marginRight: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
-    overflow: 'hidden',
-  },
-  quickRecipeImage: {
-    width: '100%',
-    height: 120,
-  },
-  quickRecipeContent: {
-    padding: 12,
-  },
-  quickRecipeTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#2D3436',
-    marginBottom: 8,
-  },
-  quickRecipeInfo: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  quickRecipeInfoItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  quickRecipeInfoText: {
-    fontSize: 12,
-    color: '#666',
-    marginLeft: 4,
-  },
-  difficultyBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 8,
-  },
-  difficultyBadgeText: {
-    color: '#fff',
-    fontSize: 10,
-    fontWeight: '600',
-  },
-  recentRecipeCard: {
-    width: 160,
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    marginRight: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
-    overflow: 'hidden',
-  },
-  recentRecipeImage: {
-    width: '100%',
-    height: 100,
-  },
-  recentRecipeContent: {
-    padding: 12,
-  },
-  recentRecipeTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#2D3436',
-    marginBottom: 4,
-    height: 40,
-  },
-  recentRecipeAuthor: {
-    fontSize: 12,
-    color: '#95a5a6',
-    fontStyle: 'italic',
-  },
-  categoriesContainer: {
+  recipesGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
-    marginTop: 8,
   },
-  categoryCard: {
+  recipeCard: {
     width: '48%',
     backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    alignItems: 'center',
+    borderRadius: 15,
+    marginBottom: 15,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
+    shadowRadius: 8,
+    elevation: 3,
+    overflow: 'hidden',
   },
-  categoryIconContainer: {
+  recipeImage: {
+    width: '100%',
+    height: 120,
+  },
+  recipeInfo: {
+    padding: 12,
+  },
+  recipeTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#2D3436',
+    marginBottom: 8,
+  },
+  recipeMeta: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  metaItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  metaText: {
+    fontSize: 10,
+    color: '#666',
+    marginLeft: 4,
+  },
+  categoryBadge: {
+    backgroundColor: '#FFF0EB',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 10,
+  },
+  categoryText: {
+    fontSize: 10,
+    color: '#FF6B35',
+    fontWeight: '600',
+  },
+  recipeFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  difficultyBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+  },
+  difficultyFacile: {
+    backgroundColor: '#2ECC71',
+  },
+  difficultyMoyen: {
+    backgroundColor: '#F39C12',
+  },
+  difficultyDifficile: {
+    backgroundColor: '#E74C3C',
+  },
+  difficultyText: {
+    fontSize: 10,
+    color: '#fff',
+    fontWeight: '600',
+  },
+  ratingContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  ratingText: {
+    fontSize: 10,
+    color: '#666',
+    marginLeft: 2,
+    fontWeight: '600',
+  },
+  emptyState: {
+    alignItems: 'center',
+    paddingVertical: 40,
+    backgroundColor: '#fff',
+    borderRadius: 15,
+    paddingHorizontal: 20,
+  },
+  emptyStateText: {
+    fontSize: 18,
+    color: '#666',
+    marginTop: 20,
+    fontWeight: '600',
+  },
+  emptyStateSubtext: {
+    fontSize: 14,
+    color: '#999',
+    marginTop: 10,
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+  createFirstButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FF6B35',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 10,
+    marginTop: 20,
+  },
+  createFirstButtonText: {
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: '600',
+    marginLeft: 8,
+  },
+  categoriesSection: {
+    paddingHorizontal: 20,
+    marginBottom: 30,
+  },
+  categoriesGrid: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 15,
+  },
+  categoryItem: {
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    padding: 15,
+    borderRadius: 15,
+    width: '23%',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  categoryIcon: {
     width: 50,
     height: 50,
-    backgroundColor: '#FFF0EB',
     borderRadius: 25,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 8,
-  },
-  categoryName: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#2D3436',
-    marginBottom: 4,
+    marginBottom: 10,
   },
   categoryCount: {
-    fontSize: 12,
-    color: '#95a5a6',
-  },
-  ctaSection: {
-    backgroundColor: '#FF6B35',
-    margin: 16,
-    borderRadius: 20,
-    padding: 24,
-    alignItems: 'center',
-  },
-  ctaContent: {
-    alignItems: 'center',
-  },
-  ctaTitle: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: 'bold',
-    color: '#fff',
-    marginTop: 12,
-    marginBottom: 8,
+    color: '#2D3436',
+    marginBottom: 2,
   },
-  ctaText: {
-    fontSize: 16,
-    color: '#fff',
-    opacity: 0.9,
-    textAlign: 'center',
-    marginBottom: 20,
+  categoryLabel: {
+    fontSize: 11,
+    color: '#666',
   },
-  ctaButton: {
+  logoutButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: '#fff',
-    paddingHorizontal: 32,
-    paddingVertical: 12,
-    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#FF6B35',
+    padding: 15,
+    borderRadius: 10,
+    marginHorizontal: 20,
+    marginBottom: 30,
   },
-  ctaButtonText: {
+  logoutText: {
     color: '#FF6B35',
     fontSize: 16,
     fontWeight: '600',
+    marginLeft: 8,
   },
 });

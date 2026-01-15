@@ -1,7 +1,7 @@
 // data/recipes.js
-let recipes = [
+export const mockRecipes = [
   {
-    id: '1',
+    _id: '1',
     title: 'Pâtes Carbonara',
     description: 'Une recette italienne classique, crémeuse et délicieuse',
     category: 'plat',
@@ -26,12 +26,15 @@ let recipes = [
       { order: 5, description: 'Ajouter le mélange œufs-crème hors du feu et servir' },
     ],
     author: 'Chef EnPoche',
+    authorId: { _id: '1' },
     rating: 4.5,
+    favorites: [],
+    createdAt: new Date().toISOString(),
   },
   {
-    id: '2',
+    _id: '2',
     title: 'Salade César',
-    description: 'Une salade fraîche et croquante',
+    description: 'Une salade fraîche et croquante avec poulet grillé et croutons',
     category: 'entree',
     difficulty: 'facile',
     prepTime: 15,
@@ -41,23 +44,27 @@ let recipes = [
     imageUrl: 'https://images.unsplash.com/photo-1546793665-c74683f339c1?w=400',
     ingredients: [
       { id: '1', name: 'Poulet', quantity: 300, unit: 'g' },
-      { id: '2', name: 'Salade romaine', quantity: 1, unit: 'unités' },
+      { id: '2', name: 'Salade romaine', quantity: 1, unit: 'unité' },
       { id: '3', name: 'Pain de mie', quantity: 2, unit: 'tranches' },
       { id: '4', name: 'Parmesan', quantity: 50, unit: 'g' },
+      { id: '5', name: 'Sauce César', quantity: 4, unit: 'cuillères à soupe' },
     ],
     steps: [
-      { order: 1, description: 'Faire griller le poulet' },
-      { order: 2, description: 'Préparer la salade' },
-      { order: 3, description: 'Faire les croûtons' },
-      { order: 4, description: 'Assembler et servir' },
+      { order: 1, description: 'Faire griller le poulet et le couper en lanières' },
+      { order: 2, description: 'Laver et essorer la salade' },
+      { order: 3, description: 'Faire les croûtons au four' },
+      { order: 4, description: 'Assembler tous les ingrédients et ajouter la sauce' },
     ],
     author: 'Chef EnPoche',
+    authorId: { _id: '1' },
     rating: 4.0,
+    favorites: [],
+    createdAt: new Date().toISOString(),
   },
   {
-    id: '3',
+    _id: '3',
     title: 'Brownies au chocolat',
-    description: 'Un dessert riche et moelleux',
+    description: 'Un dessert riche et moelleux, parfait pour les amateurs de chocolat',
     category: 'dessert',
     difficulty: 'facile',
     prepTime: 15,
@@ -71,34 +78,85 @@ let recipes = [
       { id: '3', name: 'Sucre', quantity: 200, unit: 'g' },
       { id: '4', name: 'Œufs', quantity: 3, unit: 'unités' },
       { id: '5', name: 'Farine', quantity: 100, unit: 'g' },
+      { id: '6', name: 'Noix', quantity: 100, unit: 'g' },
     ],
     steps: [
-      { order: 1, description: 'Faire fondre le chocolat avec le beurre' },
+      { order: 1, description: 'Faire fondre le chocolat avec le beurre au bain-marie' },
       { order: 2, description: 'Ajouter le sucre et mélanger' },
       { order: 3, description: 'Incorporer les œufs un par un' },
-      { order: 4, description: 'Ajouter la farine et mélanger délicatement' },
-      { order: 5, description: 'Cuire au four 25 minutes à 180°C' },
+      { order: 4, description: 'Ajouter la farine et les noix concassées' },
+      { order: 5, description: 'Verser dans un moule et cuire 25 minutes à 180°C' },
     ],
     author: 'Chef EnPoche',
+    authorId: { _id: '1' },
     rating: 4.8,
+    favorites: [],
+    createdAt: new Date().toISOString(),
+  },
+  {
+    _id: '4',
+    title: 'Smoothie banane-fraise',
+    description: 'Une boisson fraîche et vitaminée pour le petit déjeuner',
+    category: 'boisson',
+    difficulty: 'facile',
+    prepTime: 5,
+    cookTime: 0,
+    totalTime: 5,
+    servings: 2,
+    imageUrl: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400',
+    ingredients: [
+      { id: '1', name: 'Bananes', quantity: 2, unit: 'unités' },
+      { id: '2', name: 'Fraises', quantity: 200, unit: 'g' },
+      { id: '3', name: 'Yaourt nature', quantity: 1, unit: 'pot' },
+      { id: '4', name: 'Lait', quantity: 20, unit: 'cl' },
+      { id: '5', name: 'Miel', quantity: 2, unit: 'cuillères à soupe' },
+    ],
+    steps: [
+      { order: 1, description: 'Peler et couper les bananes' },
+      { order: 2, description: 'Laver et équeuter les fraises' },
+      { order: 3, description: 'Mettre tous les ingrédients dans un blender' },
+      { order: 4, description: 'Mixer jusqu\'à obtenir une texture lisse' },
+      { order: 5, description: 'Servir immédiatement' },
+    ],
+    author: 'Chef EnPoche',
+    authorId: { _id: '1' },
+    rating: 4.2,
+    favorites: [],
+    createdAt: new Date().toISOString(),
+  },
+  {
+    _id: '5',
+    title: 'Poulet au curry',
+    description: 'Un plat épicé et parfumé, accompagné de riz basmati',
+    category: 'plat',
+    difficulty: 'moyen',
+    prepTime: 20,
+    cookTime: 30,
+    totalTime: 50,
+    servings: 4,
+    imageUrl: 'https://images.unsplash.com/photo-1565557623262-b51c2513a641?w=400',
+    ingredients: [
+      { id: '1', name: 'Poulet', quantity: 800, unit: 'g' },
+      { id: '2', name: 'Oignons', quantity: 2, unit: 'unités' },
+      { id: '3', name: 'Ail', quantity: 3, unit: 'gousses' },
+      { id: '4', name: 'Pâte de curry', quantity: 3, unit: 'cuillères à soupe' },
+      { id: '5', name: 'Lait de coco', quantity: 40, unit: 'cl' },
+      { id: '6', name: 'Riz basmati', quantity: 300, unit: 'g' },
+    ],
+    steps: [
+      { order: 1, description: 'Couper le poulet en morceaux' },
+      { order: 2, description: 'Faire revenir les oignons et l\'ail' },
+      { order: 3, description: 'Ajouter le poulet et le faire dorer' },
+      { order: 4, description: 'Incorporer la pâte de curry et le lait de coco' },
+      { order: 5, description: 'Laisser mijoter 20 minutes à feu doux' },
+      { order: 6, description: 'Servir avec du riz basmati cuit' },
+    ],
+    author: 'Chef EnPoche',
+    authorId: { _id: '1' },
+    rating: 4.6,
+    favorites: [],
+    createdAt: new Date().toISOString(),
   },
 ];
 
-// Fonctions pour manipuler les recettes
-export const getRecipes = () => [...recipes];
-
-export const addRecipe = (newRecipe) => {
-  const recipeWithId = {
-    ...newRecipe,
-    id: Date.now().toString(), // ID unique basé sur le timestamp
-    rating: 4.0, // Note par défaut
-  };
-  recipes.push(recipeWithId);
-  return recipeWithId;
-};
-
-export const getRecipeById = (id) => {
-  return recipes.find(recipe => recipe.id === id);
-};
-
-export default recipes;
+export default mockRecipes;

@@ -5,19 +5,14 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Image,
+  Image, // ✅ Doit être ici
+  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useAuth } from '../context/AuthContext';
 
 export default function ProfileScreen({ navigation }) {
-  // Données utilisateur fictives
-  const user = {
-    name: 'Chef EnPoche',
-    email: 'chef@enpoche.com',
-    recipesCount: 3,
-    favoritesCount: 5,
-    memberSince: '2024',
-  };
+  const { user, logout } = useAuth();
 
   const menuItems = [
     { icon: 'person-outline', label: 'Informations personnelles' },
@@ -28,13 +23,19 @@ export default function ProfileScreen({ navigation }) {
     { icon: 'log-out-outline', label: 'Déconnexion', isLogout: true },
   ];
 
-  const handleMenuItemPress = (label, isLogout) => {
+  const handleMenuItemPress = async (label, isLogout) => {
     if (isLogout) {
-      // Navigation vers l'écran de login
-      navigation.replace('Login');
+      try {
+        await logout();
+        navigation.reset({
+          index: 0,
+          routes: [{ name: 'Login' }],
+        });
+      } catch (error) {
+        Alert.alert('Erreur', 'Erreur lors de la déconnexion');
+      }
     } else {
-      // Afficher un message pour les autres options (non implémentées pour l'instant)
-      alert(`${label} - Fonctionnalité à venir !`);
+      Alert.alert(label, 'Fonctionnalité à venir !');
     }
   };
 
@@ -44,33 +45,33 @@ export default function ProfileScreen({ navigation }) {
       <View style={styles.profileHeader}>
         <View style={styles.avatarContainer}>
           <Image
-            source={{ uri: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTvhRtMu2kfXZoCWKicfbHPozOzmtCiPZI0kg&s' }}
+            source={{ uri: user?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=User' }}
             style={styles.avatar}
           />
           <TouchableOpacity 
             style={styles.editAvatarButton}
-            onPress={() => alert('Modifier la photo - Fonctionnalité à venir !')}
+            onPress={() => Alert.alert('Modifier la photo', 'Fonctionnalité à venir !')}
           >
             <Ionicons name="camera" size={16} color="#fff" />
           </TouchableOpacity>
         </View>
         
-        <Text style={styles.userName}>{user.name}</Text>
-        <Text style={styles.userEmail}>{user.email}</Text>
+        <Text style={styles.userName}>{user?.username || 'Utilisateur'}</Text>
+        <Text style={styles.userEmail}>{user?.email || 'email@example.com'}</Text>
         
         <View style={styles.statsContainer}>
           <View style={styles.statItem}>
-            <Text style={styles.statValue}>{user.recipesCount}</Text>
+            <Text style={styles.statValue}>3</Text>
             <Text style={styles.statLabel}>Recettes</Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
-            <Text style={styles.statValue}>{user.favoritesCount}</Text>
+            <Text style={styles.statValue}>5</Text>
             <Text style={styles.statLabel}>Favoris</Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
-            <Text style={styles.statValue}>{user.memberSince}</Text>
+            <Text style={styles.statValue}>2024</Text>
             <Text style={styles.statLabel}>Membre depuis</Text>
           </View>
         </View>

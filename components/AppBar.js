@@ -1,11 +1,13 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
+import { useAuth } from '../context/AuthContext';
 
 export default function AppBar({ route, options, back }) {
   const navigation = useNavigation();
+  const { user, logout } = useAuth();
   
   const getTitle = () => {
     if (options?.title) return options.title;
@@ -15,10 +17,17 @@ export default function AppBar({ route, options, back }) {
         'Recettes': 'Recettes',
         'Créer': 'Nouvelle recette',
         'Profil': 'Mon Profil',
+        'Login': 'Connexion',
+        'SignUp': 'Inscription',
       };
       return titles[route.name] || route.name;
     }
     return 'ChefEnPoche';
+  };
+
+  const handleLogout = () => {
+    logout();
+    navigation.navigate('Login');
   };
 
   return (
@@ -40,12 +49,30 @@ export default function AppBar({ route, options, back }) {
         
         <Text style={styles.title}>{getTitle()}</Text>
         
-        {!back && route?.name === 'Recettes' && (
+        {user && route?.name === 'Recettes' && (
           <TouchableOpacity 
             onPress={() => navigation.navigate('CreateRecipe')}
             style={styles.addButton}
           >
             <Ionicons name="add" size={24} color="#fff" />
+          </TouchableOpacity>
+        )}
+        
+        {user && route?.name === 'Profil' && (
+          <TouchableOpacity 
+            onPress={handleLogout}
+            style={styles.logoutButton}
+          >
+            <Ionicons name="log-out-outline" size={24} color="#fff" />
+          </TouchableOpacity>
+        )}
+        
+        {!user && route?.name === 'Login' && (
+          <TouchableOpacity 
+            onPress={() => navigation.navigate('SignUp')}
+            style={styles.signupButton}
+          >
+            <Text style={styles.signupButtonText}>S'inscrire</Text>
           </TouchableOpacity>
         )}
         
@@ -94,5 +121,19 @@ const styles = StyleSheet.create({
   },
   addButton: {
     padding: 8,
+  },
+  logoutButton: {
+    padding: 8,
+  },
+  signupButton: {
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 6,
+  },
+  signupButtonText: {
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: '600',
   },
 });
